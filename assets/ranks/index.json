@@ -1,0 +1,16 @@
+[
+  {"key": "founder", "text": "FOUNDER", "color": "#8B3FD9", "emblem": "logo"},
+  {"key": "manager", "text": "MANAGER", "color": "#D9364C", "emblem": "star"},
+  {"key": "mod", "text": "MOD", "color": "#2F9E5B", "emblem": "sword"},
+  {"key": "tmod", "text": "TRIAL MOD", "color": "#93A66C", "emblem": "practice"},
+  {"key": "builder", "text": "BUILDER", "color": "#DDBB14", "emblem": "plank"},
+  {"key": "tester", "text": "TESTER", "color": "#86E01E", "emblem": "tube"},
+  {"key": "youtube", "text": "YOUTUBE", "color": "#FF2A14", "emblem": "play"},
+  {"key": "twitch", "text": "TWITCH", "color": "#B478FF", "emblem": "bubble"},
+  {"key": "tiktok", "text": "TIKTOK", "color": "#08090C", "emblem": "note"},
+  {"key": "null", "text": "NULL", "color": "#17121F", "emblem": "crack"},
+  {"key": "law", "text": "LAW", "color": "#B57D0E", "emblem": "scales"},
+  {"key": "cinder", "text": "CINDER", "color": "#E2581C", "emblem": "flame"},
+  {"key": "mist", "text": "MIST", "color": "#5FB5AE", "emblem": "cloud"},
+  {"key": "default", "text": "PLAYER", "color": "#6B7688", "emblem": "shield"}
+]
