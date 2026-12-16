@@ -22,11 +22,14 @@ two = word("SANDBOX", big, 21.0, 100, y1, 2.8)
 o = [i for i, l in enumerate(two) if l[0] == "O"][0]
 ox, oy = two[o][3] + two[o][4] / 2, y1 + 12.5
 low_letters = two[:o] + two[o + 1:]
-seam = [(x + 10, y + y0 - 2.4) for x, y in ((-20, 18.6), (28, 16.4), (60, 15.0), (98, 10.4), (146, 7.9), (220, 4.0))]
+# the cut is one straight line, y = 20.65 - 0.0726 x (a least-squares straightening of the old hand-set seam, at most 1 unit off it);
+# logo-fx.js fires its beam along exactly this line
+seam = [(-10, 21.376), (230, 3.952)]
 slide = (-1.2, -1.05)
 WAKE = (0xC080FF, 0x6B42C9, 0x3A2A90)
 
 defs, groups = [], []
+whole_letters = []
 n = 0
 
 def letter_defs(i, polys, holes):
@@ -73,6 +76,7 @@ for ch, polys, holes, left, wide in one:
         continue
     letter_defs(n, polys, holes)
     ink = '<use href="#g%d" class="ink"/>' % n
+    whole_letters.append(n)
     def piece(clipO, clipF, grad, seam_pts, tr):
         t = ' transform="translate(%s %s)"' % (f2(slide[0]), f2(slide[1])) if tr else ''
         return ('<g%s><g clip-path="url(#%s)">%s</g></g>' % (t, clipO, ink),
@@ -82,7 +86,7 @@ for ch, polys, holes, left, wide in one:
                 % (t, clipF, n, grad, n, cut_lines(seam_pts), n, W, H))
     uo, uf = piece('cuO', 'cuF', 'gtU', upper_seam, True)
     bo, bf = piece('cbO', 'cbF', 'gtB', lower_seam, False)
-    groups.append((left, '<g class="lt" style="--i:%%d"><g class="lf"><g class="fl">%s%s%s%s</g></g></g>' % (uo, bo, uf, bf)))
+    groups.append((left, 'u', '<g class="lt u" style="--i:%%d"><g class="lf"><g class="fl">%s%s%s%s</g></g></g>' % (uo, bo, uf, bf)))
     n += 1
 
 for ch, polys, holes, left, wide in low_letters:
@@ -90,10 +94,23 @@ for ch, polys, holes, left, wide in low_letters:
     body = ('<use href="#g%d" class="ink"/><use href="#g%d" style="fill:url(#gb)"/>'
             '<g mask="url(#h%d)"><rect class="lt-light" x="0" y="0" width="%d" height="%d"/></g>'
             '<g mask="url(#u%d)"><rect class="lt-under" x="0" y="0" width="%d" height="%d"/></g>') % (n, n, n, W, H, n, W, H)
-    groups.append((left, '<g class="lt" style="--i:%%d"><g class="lf"><g class="fl">%s</g></g></g>' % body))
+    groups.append((left, 's', '<g class="lt s" style="--i:%%d;--j:%%%%d"><g class="lf"><g class="fl">%s</g></g></g>' % body))
     n += 1
 
-lett = ''.join(g % i for i, (x, g) in enumerate(sorted(groups, key=lambda t: t[0])))
+lett, js = [], 0
+for i, (x, kind, g) in enumerate(sorted(groups, key=lambda t: t[0])):
+    # --j counts the SANDBOX letters only (the intro runs on those; UNSTABLE is always there)
+    # the first four SANDBOX letters (S, A, N, D) carry class sd: the page's sand intro fills them in
+    lett.append(g % i if kind == 'u' else ((g % i) % js).replace('class="lt s"', 'class="lt s sd"' if js < 4 else 'class="lt s"'))
+    js += kind == 's'
+lett = ''.join(lett)
+
+# the word before the cut: whole, unshifted letters on top of the cut pieces. Hidden unless the page's script
+# plays the carve intro (html.fxcarve); the clip rect is moved by that script as the beam passes.
+defs.append('<clipPath id="cw"><rect x="-60" y="-20" width="360" height="100"/></clipPath>')
+whole = '<g class="whole" clip-path="url(#cw)">%s</g>' % ''.join(
+    '<g><use href="#g%d" class="ink"/><use href="#g%d" style="fill:url(#gtB)"/><g mask="url(#h%d)"><rect class="lt-light" x="0" y="0" width="%d" height="%d"/></g></g>' % (k, k, k, W, H)
+    for k in whole_letters)
 
 # trails and meteors (kit.trail / kit.meteor, as polygons)
 def trail(head, tail, width, st, uid):
@@ -201,7 +218,7 @@ for dr, colour, w, a in ((width * .55, 0xFF8A4C, .55, .95), (width * .25, 0xFFD8
 swoosh = '<g class="sw">%s</g>' % ''.join(sw)
 
 svg = ('<svg class="lm" viewBox="0 0 %d %d" aria-hidden="true" focusable="false"><defs>%s</defs>%s%s%s%s%s</svg>'
-       % (W, H, ''.join(defs), spark, met, lett, glint, swoosh))
+       % (W, H, ''.join(defs), spark, met, lett + whole, glint, swoosh))
 open(os.path.join(HERE, 'logo.svg.frag'), 'w').write(svg)
 hole = dict(left=ox / W * 100, top=oy / H * 100)
 print(len(svg), 'hole', hole, 'meteor x', mx, file=sys.stderr)

@@ -114,7 +114,7 @@
       var art = el('div', 'art');
       art.appendChild(img('emb', '../assets/ranks/' + p.art + '-emblem.png', 40, 40, ''));
       var h = el('h3');
-      h.appendChild(img('pill', '../assets/ranks/' + p.art + '-pill.png', 0, 9, p.name));
+      h.appendChild(img('pill', '../assets/ranks/' + p.art + '-pill.png', 0, 9, p.art + '-pill'));
       art.appendChild(h);
       card.appendChild(art);
     } else {

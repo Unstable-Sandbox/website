@@ -41,19 +41,29 @@
     cv.width = S; cv.height = S;
   }
 
-  // the disc: a flat band tapering to points, white hot in the middle, gold, orange, then red-brown at the ends
-  function band(R, h, tips, alpha, grad) {
-    var L = R * 5.2, t = R * 0.9;
+  // the disc seen nearly edge-on: a thin lens that bows under the hole exactly where the logo's swoosh crosses it
+  // (same tilt, same bow), thickest left of the middle, tapering to points, white hot at its core
+  var SW_TILT = -0.2269;    // -13 degrees, the swoosh in the logo art
+  function bow(x, R) {       // centre line of the near band
+    var q = Math.abs(x) / (R * 2.9);
+    return R * (0.15 + (q < 1 ? 0.52 * Math.pow(1 - q * q, 0.6) : 0));
+  }
+  function band(R, thick, alpha, grad) {
+    var L = R * 4.6, N = 72, i, x, tp, k;
+    var up = [], dn = [];
+    for (i = 0; i <= N; i++) {
+      x = -L + 2 * L * i / N;
+      k = 1 - Math.abs(x) / L;
+      tp = Math.pow(Math.max(0, k), 1.5) * (0.78 + 0.22 * Math.exp(-Math.pow((x + R * 0.5) / (R * 1.6), 2)));
+      up.push([x, bow(x, R) - thick * tp]);
+      dn.push([x, bow(x, R) + thick * tp * 0.8]);
+    }
     ctx.globalAlpha = alpha;
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.moveTo(-L, 0);
-    ctx.bezierCurveTo(-L * 0.5, -h * 0.1, -t * 2, -h, -t * 0.6, -h);
-    ctx.lineTo(t * 0.6, -h);
-    ctx.bezierCurveTo(t * 2, -h, L * 0.5, -h * 0.1, L, 0);
-    ctx.bezierCurveTo(L * 0.5, h * 0.1, t * 2, h * 0.85, t * 0.6, h * 0.85);
-    ctx.lineTo(-t * 0.6, h * 0.85);
-    ctx.bezierCurveTo(-t * 2, h * 0.85, -L * 0.5, h * 0.1, -L, 0);
+    ctx.moveTo(up[0][0], up[0][1]);
+    for (i = 1; i <= N; i++) ctx.lineTo(up[i][0], up[i][1]);
+    for (i = N; i >= 0; i--) ctx.lineTo(dn[i][0], dn[i][1]);
     ctx.closePath();
     ctx.fill();
     ctx.globalAlpha = 1;
@@ -176,51 +186,51 @@
     // the shadow
     ctx.fillStyle = '#02010a';
     ctx.beginPath(); ctx.arc(c, c, R, 0, 6.2832); ctx.fill();
-    // light from the disc's underside, filling the bottom of the shadow
+    // light from the disc's underside, a soft crescent along the lower edge of the shadow (no straight edge)
     ctx.save();
     ctx.beginPath(); ctx.arc(c, c, R, 0, 6.2832); ctx.clip();
-    var lo = ctx.createLinearGradient(0, c + R * 0.15, 0, c + R);
-    lo.addColorStop(0, 'rgba(255,244,230,' + (0.95 * breath).toFixed(2) + ')');
-    lo.addColorStop(0.5, 'rgba(255,196,130,' + (0.45 * breath).toFixed(2) + ')');
+    var lo = ctx.createRadialGradient(c, c + R * 1.12, R * 0.05, c, c + R * 1.12, R * 1.15);
+    lo.addColorStop(0, 'rgba(255,246,232,' + (0.9 * breath).toFixed(2) + ')');
+    lo.addColorStop(0.45, 'rgba(255,200,140,' + (0.42 * breath).toFixed(2) + ')');
     lo.addColorStop(1, 'rgba(255,140,80,0)');
     ctx.fillStyle = lo;
-    ctx.fillRect(c - R, c + R * 0.15, R * 2, R);
+    ctx.fillRect(c - R, c - R * 0.2, R * 2, R * 1.4);
     ctx.restore();
 
-    // photon ring hugging the shadow: orange outside, gold, white hot, cyan and indigo inside
-    var bands = [[1.29, 'rgba(255,122,72,.95)', 0.075], [1.225, 'rgba(255,210,122,.95)', 0.07], [1.16, 'rgba(255,255,255,.97)', 0.095], [1.085, 'rgba(88,212,255,.95)', 0.07], [1.025, 'rgba(74,72,216,.95)', 0.065]];
+    // photon ring hugging the shadow: a thin white-hot line with gold and orange outside and a faint cyan edge inside
+    var bands = [[1.27, 'rgba(255,128,76,.85)', 0.045], [1.205, 'rgba(255,208,128,.95)', 0.05], [1.14, 'rgba(255,255,255,.98)', 0.075], [1.08, 'rgba(110,214,255,.5)', 0.032]];
     for (var k = 0; k < bands.length; k++) {
-      ctx.globalAlpha = reduce ? 1 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(T / (2.4 + k * 0.45) * TAU + k * 1.7));
+      ctx.globalAlpha = reduce ? 1 : 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(T / (2.4 + k * 0.45) * TAU + k * 1.7));
       ctx.strokeStyle = bands[k][1];
-      ctx.lineWidth = Math.max(1.2 * dpr, R * bands[k][2]);
+      ctx.lineWidth = Math.max(1.1 * dpr, R * bands[k][2]);
       ctx.beginPath(); ctx.arc(c, c, R * bands[k][0], 0, 6.2832); ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
-    // the near side of the disc: a bright flat band across the lower part of the shadow, tilted
+    // the near side of the disc: a thin bright lens across the lower part of the shadow
     ctx.save();
-    ctx.translate(c, c + R * 0.42);
-    ctx.rotate(TILT);
-    var L = R * 5.2, h = R * 0.27;
-    var shift = reduce ? 0 : Math.sin(T / 4 * TAU) * 0.1;
+    ctx.translate(c, c);
+    ctx.rotate(SW_TILT);
+    var L = R * 4.6, h = R * 0.25;
+    var shift = reduce ? 0 : Math.sin(T / 4 * TAU) * 0.08;
     var g = ctx.createLinearGradient(-L, 0, L, 0);
     g.addColorStop(0, 'rgba(120,34,28,0)');
-    g.addColorStop(0.14, 'rgba(176,60,38,.8)');
+    g.addColorStop(0.14, 'rgba(176,60,38,.75)');
     g.addColorStop(0.3, 'rgba(255,128,58,.95)');
     g.addColorStop(0.42 + shift * 0.3, 'rgba(255,206,128,1)');
-    g.addColorStop(0.5 + shift, 'rgba(255,250,240,1)');
-    g.addColorStop(0.58 + shift * 0.3, 'rgba(255,214,140,1)');
-    g.addColorStop(0.72, 'rgba(255,140,64,.85)');
-    g.addColorStop(0.88, 'rgba(150,46,38,.5)');
+    g.addColorStop(0.5 + shift, 'rgba(255,248,236,1)');
+    g.addColorStop(0.58 + shift * 0.3, 'rgba(255,208,130,1)');
+    g.addColorStop(0.72, 'rgba(255,132,60,.8)');
+    g.addColorStop(0.88, 'rgba(150,46,38,.45)');
     g.addColorStop(1, 'rgba(110,34,30,0)');
-    band(R, h * 2.2, 0, 0.3 * breath, g);   // soft outer
-    band(R, h * 1.4, 0, 0.55 * breath, g);
-    band(R, h, 0, 0.95 * breath, g);
+    band(R, h * 2.6, 0.16 * breath, g);   // soft outer layers
+    band(R, h * 1.7, 0.34 * breath, g);
+    band(R, h, 0.92 * breath, g);
     var core = ctx.createLinearGradient(-L * 0.7, 0, L * 0.7, 0);
-    core.addColorStop(0, 'rgba(255,230,190,0)');
+    core.addColorStop(0, 'rgba(255,236,200,0)');
     core.addColorStop(0.5, 'rgba(255,255,255,1)');
-    core.addColorStop(1, 'rgba(255,230,190,0)');
-    band(R, h * 0.38, 0, breath, core);
+    core.addColorStop(1, 'rgba(255,236,200,0)');
+    band(R, h * 0.34, breath, core);
     ctx.restore();
     travellers(c, R, T, true);
   }
